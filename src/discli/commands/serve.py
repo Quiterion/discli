@@ -88,7 +88,26 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
         return True
 
     def resolve_channel_by_id(channel_id: str):
-        return client.get_channel(int(channel_id))
+        """Resolve a channel by numeric ID or `#name` form.
+
+        Numeric form (`"123456789"`) is unambiguous and preferred for
+        machine use. Name form (`"#general"`) is the ergonomic
+        equivalent, scanned across all guilds the bot is in; on a
+        cross-guild name collision (rare for chat servers, common in
+        multi-server bots) the first match wins. Returns None if not
+        found.
+        """
+        if channel_id and isinstance(channel_id, str) and channel_id.startswith("#"):
+            name = channel_id[1:]
+            for guild in client.guilds:
+                for ch in guild.text_channels:
+                    if ch.name == name:
+                        return ch
+            return None
+        try:
+            return client.get_channel(int(channel_id))
+        except (TypeError, ValueError):
+            return None
 
     def _build_embed(embed_data: dict) -> discord.Embed:
         """Build a discord.Embed from a JSON-friendly dict."""
