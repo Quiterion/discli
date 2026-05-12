@@ -1220,6 +1220,53 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
             })
         return {"ok": True, "members": members}
 
+    async def _action_member_search(cmd: dict) -> dict:
+        """Find members by name across one or all guilds the bot is in.
+
+        Matches case-insensitively against username, display_name, and
+        server nickname. Returns all matches; the caller disambiguates.
+        Useful for resolving a name (e.g. one the bot saw in chat) to a
+        user_id for mention-syntax (`<@user_id>`) without round-tripping
+        through `member_list` + manual filter.
+        """
+        name = (cmd.get("name") or "").strip().lstrip("@")
+        if not name:
+            return {"error": "Missing 'name'"}
+        name_lower = name.lower()
+        guild_id = cmd.get("guild_id")
+        if guild_id:
+            guild = client.get_guild(int(guild_id))
+            if not guild:
+                return {"error": f"Server not found: {guild_id}"}
+            guilds = [guild]
+        else:
+            guilds = list(client.guilds)
+        seen: set[tuple[str, str]] = set()  # (guild_id, member_id) — dedupe across cross-guild
+        matches = []
+        for g in guilds:
+            for m in g.members:
+                candidates = {m.name.lower()}
+                disp = getattr(m, "display_name", None)
+                if disp:
+                    candidates.add(disp.lower())
+                if getattr(m, "nick", None):
+                    candidates.add(m.nick.lower())
+                if name_lower in candidates:
+                    key = (str(g.id), str(m.id))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    matches.append({
+                        "user_id": str(m.id),
+                        "name": m.name,
+                        "display_name": disp,
+                        "nick": m.nick,
+                        "guild": g.name,
+                        "guild_id": str(g.id),
+                        "bot": m.bot,
+                    })
+        return {"ok": True, "matches": matches, "query": name}
+
     async def _action_member_info(cmd: dict) -> dict:
         guild_id = cmd.get("guild_id")
         member_id = cmd.get("member_id")
@@ -1704,6 +1751,7 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
         # Members & roles
         "member_list": _action_member_list,
         "member_info": _action_member_info,
+        "member_search": _action_member_search,
         "member_timeout": _action_member_timeout,
         "role_list": _action_role_list,
         "role_assign": _action_role_assign,
