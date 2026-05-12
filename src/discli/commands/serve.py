@@ -14,6 +14,8 @@ import click
 import discord
 from discord import app_commands
 
+from discli.utils import humanize_mentions
+
 DISCORD_MSG_LIMIT = 2000
 STREAM_EDIT_INTERVAL = 1.5  # Discord rate limit on edits
 CODE_BLOCK_FILE_THRESHOLD = 800
@@ -242,7 +244,7 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
             "author": str(message.author),
             "author_id": str(message.author.id),
             "is_bot": message.author.bot,
-            "content": message.content,
+            "content": humanize_mentions(message),
             "timestamp": message.created_at.isoformat(),
             "message_id": str(message.id),
             "mentions_bot": mentions_bot,
@@ -268,8 +270,8 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
             "author": str(after.author),
             "author_id": str(after.author.id),
             "message_id": str(after.id),
-            "old_content": before.content if before.content else None,
-            "new_content": after.content,
+            "old_content": humanize_mentions(before) if before.content else None,
+            "new_content": humanize_mentions(after),
             "timestamp": (after.edited_at or after.created_at).isoformat(),
         })
 
@@ -288,7 +290,7 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
             "author": str(message.author) if message.author else None,
             "author_id": str(message.author.id) if message.author else None,
             "message_id": str(message.id),
-            "content": message.content if message.content else None,
+            "content": humanize_mentions(message) if message.content else None,
         })
 
     @client.event
@@ -1017,7 +1019,7 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
                 "id": str(msg.id),
                 "author": str(msg.author),
                 "author_id": str(msg.author.id),
-                "content": msg.content,
+                "content": humanize_mentions(msg),
                 "timestamp": msg.created_at.isoformat(),
                 "attachments": [
                     {"filename": a.filename, "url": a.url}
@@ -1036,7 +1038,7 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
             "id": str(msg.id),
             "author": str(msg.author),
             "author_id": str(msg.author.id),
-            "content": msg.content,
+            "content": humanize_mentions(msg),
             "timestamp": msg.created_at.isoformat(),
             "attachments": [
                 {"filename": a.filename, "url": a.url}
@@ -1068,7 +1070,7 @@ def serve_cmd(ctx, server, channel, events, include_self, slash_commands_file,
             results.append({
                 "id": str(msg.id),
                 "author": str(msg.author),
-                "content": msg.content,
+                "content": humanize_mentions(msg),
                 "timestamp": msg.created_at.isoformat(),
             })
         return {"ok": True, "messages": results}

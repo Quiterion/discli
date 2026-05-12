@@ -4,6 +4,8 @@ import json
 import click
 import discord
 
+from discli.utils import humanize_mentions
+
 
 @click.command("listen")
 @click.option("--server", default=None, help="Filter by server name or ID.")
@@ -73,7 +75,7 @@ def listen_cmd(ctx, server, channel, events, ignore_bots):
             "channel_id": str(message.channel.id),
             "author": str(message.author),
             "author_id": str(message.author.id),
-            "content": message.content,
+            "content": humanize_mentions(message),
             "timestamp": message.created_at.isoformat(),
             "message_id": str(message.id),
             "mentions_bot": mentions_bot,
@@ -104,8 +106,8 @@ def listen_cmd(ctx, server, channel, events, ignore_bots):
             "author": str(after.author),
             "author_id": str(after.author.id),
             "message_id": str(after.id),
-            "old_content": before.content if before.content else None,
-            "new_content": after.content,
+            "old_content": humanize_mentions(before) if before.content else None,
+            "new_content": humanize_mentions(after),
             "timestamp": after.edited_at.isoformat() if after.edited_at else after.created_at.isoformat(),
         }
         ts = data["timestamp"][:19].replace("T", " ")
@@ -127,7 +129,7 @@ def listen_cmd(ctx, server, channel, events, ignore_bots):
             "author": str(message.author) if message.author else "unknown",
             "author_id": str(message.author.id) if message.author else None,
             "message_id": str(message.id),
-            "content": message.content if message.content else None,
+            "content": humanize_mentions(message) if message.content else None,
         }
         plain = f"DELETE (msg:{data['message_id']}) {data['author']} in #{data['channel']}: {data['content']}"
         emit(data, plain)
